@@ -1,5 +1,6 @@
 using UnityEngine;
 using Unity.Netcode;
+using UnityEngine.UI;
 
 public class LobbyManager : NetworkBehaviour
 
@@ -8,9 +9,11 @@ public class LobbyManager : NetworkBehaviour
     [SerializeField] private int minPlayers = 2;
     [SerializeField] private int maxPlayers = 4;
     [SerializeField] private GameObject playerDisconnect;
+    [SerializeField] private Image ReadyButtonImage;
 
     private NetworkVariable<bool> gameStarted = new NetworkVariable<bool>(false);
     private NetworkVariable<bool> gamePaused = new NetworkVariable<bool>(false);
+    private NetworkList<ulong> ReadyPlayers;
 
     public bool IsGamePaused()
     {
@@ -42,6 +45,56 @@ public class LobbyManager : NetworkBehaviour
         startGameButton.SetActive(false);
     }
 
+    private void Awake()
+    {
+        ReadyPlayers = new NetworkList<ulong>();
+    }
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void ReadyUpServerRpc(RpcParams rpcParams = default)
+    {
+        if (gameStarted.Value)
+            return;
+
+        ulong PlayerID = rpcParams.Receive.SenderClientId;
+
+        if (ReadyPlayers.Contains(PlayerID))
+        {
+            ReadyPlayers.Remove(PlayerID);
+        }
+        else
+        {
+            ReadyPlayers.Add(PlayerID);
+        }
+    }
+
+    public void ReadyUp()
+    {
+        Debug.Log("Ready button pressed");
+        if (!IsSpawned)
+            return;
+        ReadyUpServerRpc();
+    }
+
+    private void ReadyPlayersChanged(NetworkListEvent<ulong> changeEvent)
+    {
+        UpdateReadyButton();
+    }
+
+    private void UpdateReadyButton()
+    {
+        ulong PlayerID = NetworkManager.Singleton.LocalClientId;
+
+        if (ReadyPlayers.Contains(PlayerID))
+        {
+            ReadyButtonImage.color = Color.green;
+        }
+        else
+        {
+            ReadyButtonImage.color = Color.red;
+        }
+    }
+
     private void CanJoin( //Makes a players join request have to meet the requirements before letting them join. In this case if there a >4 players they can join 
     NetworkManager.ConnectionApprovalRequest request,
     NetworkManager.ConnectionApprovalResponse PlayerJoin)
@@ -61,6 +114,8 @@ public class LobbyManager : NetworkBehaviour
 
     public override void OnNetworkSpawn() //Allows the host machine to be able to run functions such as allowing a player to join a lobby or the player disconnect function
     {
+        ReadyPlayers.OnListChanged += ReadyPlayersChanged;
+        UpdateReadyButton();
         if (IsServer)
         {
             NetworkManager.Singleton.ConnectionApprovalCallback += CanJoin;
