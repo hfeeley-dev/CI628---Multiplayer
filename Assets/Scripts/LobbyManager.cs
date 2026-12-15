@@ -1,6 +1,7 @@
 using UnityEngine;
 using Unity.Netcode;
 using UnityEngine.UI;
+using System.Collections.Generic;
 
 public class LobbyManager : NetworkBehaviour
 
@@ -10,6 +11,11 @@ public class LobbyManager : NetworkBehaviour
     [SerializeField] private int maxPlayers = 4;
     [SerializeField] private GameObject playerDisconnect;
     [SerializeField] private Image ReadyButtonImage;
+    [SerializeField] private GameObject ResumeGameButton;
+    [SerializeField] private GameObject AbortGameButton;
+    [SerializeField] private Transform[] SpawnPoints;
+    [SerializeField] private RoundManager roundManager;
+    private Dictionary<ulong, int> PlayerSpawns = new Dictionary<ulong, int>();
 
     private NetworkVariable<bool> gameStarted = new NetworkVariable<bool>(false);
     private NetworkVariable<bool> gamePaused = new NetworkVariable<bool>(false);
@@ -34,16 +40,21 @@ public class LobbyManager : NetworkBehaviour
 
         return PlayerCount >= minPlayers && PlayerCount <= maxPlayers;
     }
-    public void StartGame () //when the start game button is pressed it ensures that the interaction is owned by the host otherwise it does not execute
+
+    public void StartGame()
     {
         if (!IsServer)
             return;
+
         if (!canStart())
             return;
+
         if (gameStarted.Value)
             return;
+
         gameStarted.Value = true;
         HideStartClientRpc();
+        roundManager.StartCountdown();
     }
 
     [ClientRpc] //Forces all clients to have the start game button disappear
@@ -115,8 +126,21 @@ public class LobbyManager : NetworkBehaviour
         }
         else
         {
-            PlayerJoin.Approved = true;
-            PlayerJoin.CreatePlayerObject = true;
+            PlayerJoin.Approved = false;
+
+            for (int i = 0; i < SpawnPoints.Length; i++)
+            {
+                if (!PlayerSpawns.ContainsValue(i))
+                {
+                    PlayerSpawns[request.ClientNetworkId] = i;
+
+                    PlayerJoin.Approved = true;
+                    PlayerJoin.CreatePlayerObject = true;
+                    PlayerJoin.Position = SpawnPoints[i].position;
+
+                    break;
+                }
+            }
         }
     }
 
@@ -127,21 +151,27 @@ public class LobbyManager : NetworkBehaviour
 
     public override void OnNetworkSpawn() //Allows the host machine to be able to run functions such as allowing a player to join a lobby or the player disconnect function
     {
+        ResumeGameButton.SetActive(IsHost);
+        AbortGameButton.SetActive(IsHost);
+
         ReadyPlayers.OnListChanged += ReadyPlayersChanged;
         UpdateReadyButton();
+
         if (IsServer)
         {
             NetworkManager.Singleton.OnClientDisconnectCallback += PlayerDisconnected;
         }
     }
 
-    private void PlayerDisconnected(ulong PlayerID) //Detects players that have disconnected from a game session
+    private void PlayerDisconnected(ulong PlayerID) //Removes disonnected player from the ready up list and player spawn points
     {
         if (!IsServer)
             return;
-        playerDisconnect.SetActive(true);
 
-        if(gameStarted.Value)
+        PlayerSpawns.Remove(PlayerID);
+        ReadyPlayers.Remove(PlayerID);
+
+        if (gameStarted.Value)
         {
             gamePaused.Value = true;
             ShowDisconnectClientRpc();
@@ -153,4 +183,46 @@ public class LobbyManager : NetworkBehaviour
     {
         playerDisconnect.SetActive(true);
     }
+    public void ResumeGame()
+    {
+        if (!IsHost || !gamePaused.Value)
+            return;
+
+        gamePaused.Value = false;
+        HideDisconnectClientRpc();
+    }
+
+    [ClientRpc]
+    private void HideDisconnectClientRpc()
+    {
+        playerDisconnect.SetActive(false);
+    }
+
+    public void AbortGame()
+    {
+        if (!IsHost || !gamePaused.Value)
+            return;
+
+        gamePaused.Value = false;
+        gameStarted.Value = false;
+
+        ReadyPlayers.Clear();
+
+        roundManager.ResetGame();
+
+        ReturnToLobbyClientRpc();
+    }
+
+    [ClientRpc]
+    private void ReturnToLobbyClientRpc()
+    {
+        playerDisconnect.SetActive(false);
+
+        startGameButton.SetActive(IsHost);
+        ReadyButtonImage.gameObject.SetActive(true);
+
+        UpdateReadyButton();
+    }
+
 }
+
