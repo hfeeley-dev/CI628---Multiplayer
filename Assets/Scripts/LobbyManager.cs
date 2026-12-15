@@ -19,12 +19,20 @@ public class LobbyManager : NetworkBehaviour
     {
         return gamePaused.Value;
     }
-    public bool canStart() //Only allows a game to start if there are two or more players
+    public bool canStart()
     {
         if (!IsServer)
             return false;
+
         int PlayerCount = NetworkManager.Singleton.ConnectedClients.Count;
-        return PlayerCount >= minPlayers &&  PlayerCount <= maxPlayers;
+
+        foreach (ulong PlayerID in NetworkManager.Singleton.ConnectedClientsIds)
+        {
+            if (!ReadyPlayers.Contains(PlayerID))
+                return false;
+        }
+
+        return PlayerCount >= minPlayers && PlayerCount <= maxPlayers;
     }
     public void StartGame () //when the start game button is pressed it ensures that the interaction is owned by the host otherwise it does not execute
     {
