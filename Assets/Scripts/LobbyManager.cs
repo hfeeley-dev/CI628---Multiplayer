@@ -43,7 +43,6 @@ public class LobbyManager : NetworkBehaviour
         if (gameStarted.Value)
             return;
         gameStarted.Value = true;
-
         HideStartClientRpc();
     }
 
@@ -51,6 +50,7 @@ public class LobbyManager : NetworkBehaviour
     private void HideStartClientRpc()
     {
         startGameButton.SetActive(false);
+        ReadyButtonImage.gameObject.SetActive(false);
     }
 
     private void Awake()
@@ -120,13 +120,17 @@ public class LobbyManager : NetworkBehaviour
         }
     }
 
+    private void Start()
+    {
+        NetworkManager.Singleton.ConnectionApprovalCallback = CanJoin;
+    }
+
     public override void OnNetworkSpawn() //Allows the host machine to be able to run functions such as allowing a player to join a lobby or the player disconnect function
     {
         ReadyPlayers.OnListChanged += ReadyPlayersChanged;
         UpdateReadyButton();
         if (IsServer)
         {
-            NetworkManager.Singleton.ConnectionApprovalCallback += CanJoin;
             NetworkManager.Singleton.OnClientDisconnectCallback += PlayerDisconnected;
         }
     }
