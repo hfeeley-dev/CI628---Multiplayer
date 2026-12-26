@@ -8,6 +8,7 @@ public class RoundManager : NetworkBehaviour
     [SerializeField] private int RoundsToWin = 3;
     [SerializeField] private TMP_Text CountdownText;
     [SerializeField] private int CountdownDuration = 3;
+    [SerializeField] private LobbyManager lobbyManager;
 
     private NetworkVariable<int> CountdownValue = new NetworkVariable<int>(-1);
 
@@ -77,6 +78,11 @@ public class RoundManager : NetworkBehaviour
         return GameWon.Value;
     }
 
+    public bool IsRoundActive() //This allows the other scripts to see if the round is active
+    {
+        return RoundActive.Value;
+    } 
+
     public void StartRound()
     {
         if (!IsServer || GameWon.Value || RoundActive.Value)
@@ -97,9 +103,8 @@ public class RoundManager : NetworkBehaviour
 
     private void Update()
     {
-        if (!IsServer || !IsSpawned)
+        if (!IsServer || !IsSpawned || lobbyManager.IsGamePaused())
             return;
-
         if (CountingDown)
         {
             CountdownTimer -= Time.deltaTime;

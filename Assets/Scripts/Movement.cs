@@ -13,10 +13,12 @@ public class PlayerMovement : NetworkBehaviour
     private bool jumpPressed;
     private Vector2 moveInput;
     private Rigidbody Player;
+    private LobbyManager GameLobby;
 
     private void Awake()
     {
         Player = GetComponent<Rigidbody>();
+        GameLobby = FindFirstObjectByType<LobbyManager>();
     }
 
     public override void OnNetworkSpawn()
@@ -52,6 +54,13 @@ public class PlayerMovement : NetworkBehaviour
     {
         if (!IsSpawned || !IsOwner) return;
 
+        if (GameLobby != null && GameLobby.IsMovementLocked())
+        {
+            moveInput = Vector2.zero;
+            jumpPressed = false;
+            return;
+        }
+
         Vector3 movement = new Vector3(
             moveInput.x,
             0f,
@@ -60,12 +69,10 @@ public class PlayerMovement : NetworkBehaviour
 
         if (jumpPressed && IsGrounded)
         {
-            Player.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);                                         
+            Player.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
         }
-        jumpPressed = false;
 
-        LobbyManager GameLobby = FindFirstObjectByType<LobbyManager>();
-        if (GameLobby != null && GameLobby.IsGamePaused()) return;
+        jumpPressed = false;
 
         Player.MovePosition(
             Player.position + movement * moveSpeed * Time.fixedDeltaTime
@@ -75,6 +82,7 @@ public class PlayerMovement : NetworkBehaviour
             transform.position,
             Vector3.down,
             GroundDistance
-         );        
+        );
     }
+
 }

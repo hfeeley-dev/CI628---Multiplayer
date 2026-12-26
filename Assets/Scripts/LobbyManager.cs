@@ -25,6 +25,12 @@ public class LobbyManager : NetworkBehaviour
     {
         return gamePaused.Value;
     }
+
+    public bool IsMovementLocked() //checks if all players are connected and round has started 
+    {
+        return gamePaused.Value || (gameStarted.Value && !roundManager.IsRoundActive());
+    }
+
     public bool canStart()
     {
         if (!IsServer)
