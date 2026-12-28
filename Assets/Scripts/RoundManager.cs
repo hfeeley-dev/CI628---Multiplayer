@@ -19,6 +19,24 @@ public class RoundManager : NetworkBehaviour
     private NetworkList<int> PlayerWins;
     private NetworkList<ulong> PlayerInfo;
 
+    public enum Minigame
+    {
+        HotPotato,
+        ShrinkingArena,
+        Minigame3
+    }
+
+    [SerializeField] private HotPotatoManager hotPotatoManager;
+
+    private Minigame SelectedMinigame;
+
+    private void SelectMinigame()
+{
+    SelectedMinigame = Minigame.HotPotato;
+
+    Debug.Log("Selected Minigame: " + SelectedMinigame);
+}
+
     private void Awake()
     {
         PlayerWins = new NetworkList<int>();
@@ -81,7 +99,7 @@ public class RoundManager : NetworkBehaviour
     public bool IsRoundActive() //This allows the other scripts to see if the round is active
     {
         return RoundActive.Value;
-    } 
+    }
 
     public void StartRound()
     {
@@ -89,12 +107,21 @@ public class RoundManager : NetworkBehaviour
             return;
 
         RoundActive.Value = true;
+
+        switch (SelectedMinigame)
+        {
+            case Minigame.HotPotato:
+                hotPotatoManager.StartHotPotato();
+                break;
+        }
     }
 
     public void StartCountdown()
     {
         if (!IsServer || CountingDown || RoundActive.Value || GameWon.Value)
             return;
+
+        SelectMinigame();
 
         CountdownTimer = CountdownDuration;
         CountdownValue.Value = CountdownDuration;
