@@ -86,6 +86,16 @@ public class HotPotatoManager : NetworkBehaviour
 
         AlivePlayers.Remove(EliminatedPlayer);
 
+        if (NetworkManager.ConnectedClients.TryGetValue(EliminatedPlayer, out NetworkClient Client))
+        {
+            if (Client.PlayerObject != null)
+            {
+                PlayerSpectator Spectator = Client.PlayerObject.GetComponent<PlayerSpectator>();
+
+                Spectator.SetSpectating(true);
+            }
+        }
+
         Debug.Log("Player " + EliminatedPlayer + " has been eliminated");
 
         PotatoHolder.Value = ulong.MaxValue;

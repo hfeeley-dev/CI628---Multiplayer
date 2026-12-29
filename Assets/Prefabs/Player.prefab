@@ -17,6 +17,7 @@ GameObject:
   - component: {fileID: 5573615466604824192}
   - component: {fileID: 9113989849228877003}
   - component: {fileID: 3970131889831085619}
+  - component: {fileID: 6058634546645467960}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -243,6 +244,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PotatoIndicator
   ShowTopMostFoldoutHeaderGroup: 1
   Indicator: {fileID: 3611583650569282160}
+--- !u!114 &6058634546645467960
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3565292851541766187}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c496f579afa70464596192fa73cd3530, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerSpectator
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!1 &3611583650569282160
 GameObject:
   m_ObjectHideFlags: 0
