@@ -1244,6 +1244,7 @@ MonoBehaviour:
   CountdownText: {fileID: 1011401616}
   CountdownDuration: 3
   lobbyManager: {fileID: 1945526035}
+  Eliminated: {fileID: 1222020340}
   hotPotatoManager: {fileID: 173870812}
 --- !u!1 &423939775
 GameObject:
