@@ -3,7 +3,10 @@ using Unity.Netcode;
 
 public class PlayerSpectator : NetworkBehaviour
 {
-    private NetworkVariable<bool> Spectating = new NetworkVariable<bool>(false);
+    private NetworkVariable<bool> Spectating =
+        new NetworkVariable<bool>(false);
+
+    [SerializeField] private MeshRenderer PlayerRenderer;
 
     private RigidbodyConstraints OriginalConstraints;
 
@@ -34,11 +37,13 @@ public class PlayerSpectator : NetworkBehaviour
 
     private void UpdateSpectator(bool OldValue, bool NewValue)
     {
-        GetComponent<MeshRenderer>().enabled = !NewValue;
+        PlayerRenderer.enabled = !NewValue;
         GetComponent<CapsuleCollider>().enabled = !NewValue;
 
         if (IsOwner)
         {
+            FindFirstObjectByType<RoundManager>().ShowEliminated(NewValue);
+
             GetComponent<PlayerMovement>().enabled = !NewValue;
 
             if (NewValue)

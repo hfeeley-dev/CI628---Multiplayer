@@ -1,7 +1,8 @@
-using UnityEngine;
-using Unity.Netcode;
-using UnityEngine.UI;
 using System.Collections.Generic;
+using Unity.Netcode;
+using Unity.Netcode.Components;
+using UnityEngine;
+using UnityEngine.UI;
 
 public class LobbyManager : NetworkBehaviour
 
@@ -61,6 +62,24 @@ public class LobbyManager : NetworkBehaviour
         gameStarted.Value = true;
         HideStartClientRpc();
         roundManager.StartCountdown();
+    }
+
+    public void ResetPlayerPositions()
+    {
+        if (!IsServer)
+            return;
+
+        foreach (ulong PlayerID in NetworkManager.Singleton.ConnectedClientsIds)
+        {
+            if (PlayerSpawns.TryGetValue(PlayerID, out int SpawnIndex))
+            {
+                NetworkObject Player = NetworkManager.Singleton.ConnectedClients[PlayerID].PlayerObject;
+                if (Player == null)
+                    continue;
+
+                Player.GetComponent<NetworkTransform>().SetState(SpawnPoints[SpawnIndex].position,teleportDisabled: false);
+            }
+        }
     }
 
     [ClientRpc] //Forces all clients to have the start game button disappear

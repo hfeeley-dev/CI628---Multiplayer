@@ -8,6 +8,7 @@ public class HotPotatoManager : NetworkBehaviour
     [SerializeField] private float MaxExplosionTime = 20f;
     [SerializeField] private float PassCooldown = 1.5f;
     [SerializeField] private LobbyManager lobbyManager;
+    [SerializeField] private RoundManager roundManager;
 
     private NetworkVariable<ulong> PotatoHolder = new NetworkVariable<ulong>(ulong.MaxValue);
 
@@ -108,6 +109,8 @@ public class HotPotatoManager : NetworkBehaviour
             GameActive = false;
 
             Debug.Log("Player " + AlivePlayers[0] + " wins the round!");
+
+            roundManager.RoundWon(AlivePlayers[0]);
 
             return;
         }

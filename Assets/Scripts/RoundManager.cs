@@ -8,6 +8,7 @@ public class RoundManager : NetworkBehaviour
     [SerializeField] private TMP_Text CountdownText;
     [SerializeField] private int CountdownDuration = 3;
     [SerializeField] private LobbyManager lobbyManager;
+    [SerializeField] private GameObject Eliminated;
 
     private NetworkVariable<int> CountdownValue = new NetworkVariable<int>(-1);
 
@@ -17,6 +18,11 @@ public class RoundManager : NetworkBehaviour
     private NetworkVariable<bool> RoundActive = new NetworkVariable<bool>(false);
     private NetworkList<int> PlayerWins;
     private NetworkList<ulong> PlayerInfo;
+
+    public void ShowEliminated(bool State)
+    {
+        Eliminated.SetActive(State);
+    }
 
     public enum Minigame
     {
@@ -71,20 +77,32 @@ public class RoundManager : NetworkBehaviour
         PlayerWins.Add(0);
     }
 
-    public void RoundWon(ulong PlayerID) // Updates 
+    public void RoundWon(ulong PlayerID)
     {
-        if (!IsServer || GameWon.Value)
+        if (!IsServer || GameWon.Value || !RoundActive.Value)
             return;
 
         for (int i = 0; i < PlayerInfo.Count; i++)
         {
             if (PlayerInfo[i] == PlayerID)
             {
+                RoundActive.Value = false;
+
                 PlayerWins[i]++;
+
+                Debug.Log("Player " + PlayerID + " has " + PlayerWins[i] + " wins");
+
                 if (PlayerWins[i] >= RoundsToWin)
                 {
                     GameWon.Value = true;
+
+                    Debug.Log("Player " + PlayerID + " has won the game!");
+
+                    return;
                 }
+
+                StartCountdown();
+
                 return;
             }
         }
@@ -119,6 +137,8 @@ public class RoundManager : NetworkBehaviour
     {
         if (!IsServer || CountingDown || RoundActive.Value || GameWon.Value)
             return;
+
+        lobbyManager.ResetPlayerPositions();
 
         SelectMinigame();
 

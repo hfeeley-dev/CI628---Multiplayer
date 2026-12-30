@@ -489,10 +489,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HotPotatoManager
   ShowTopMostFoldoutHeaderGroup: 1
-  MinExplosionTime: 10
-  MaxExplosionTime: 20
+  MinExplosionTime: 3
+  MaxExplosionTime: 5
   PassCooldown: 1.5
   lobbyManager: {fileID: 1945526035}
+  roundManager: {fileID: 395520560}
 --- !u!1 &185091828
 GameObject:
   m_ObjectHideFlags: 0

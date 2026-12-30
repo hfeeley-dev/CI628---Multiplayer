@@ -257,6 +257,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerSpectator
   ShowTopMostFoldoutHeaderGroup: 1
+  PlayerRenderer: {fileID: 6706117254133472898}
 --- !u!1 &3611583650569282160
 GameObject:
   m_ObjectHideFlags: 0
