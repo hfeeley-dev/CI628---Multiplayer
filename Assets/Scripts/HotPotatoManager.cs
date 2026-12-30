@@ -24,10 +24,15 @@ public class HotPotatoManager : NetworkBehaviour
 
         AlivePlayers.Clear();
 
-        foreach (ulong PlayerID in NetworkManager.Singleton.ConnectedClientsIds)
-        {
-            AlivePlayers.Add(PlayerID);
-        }
+        foreach (ulong PlayerID in NetworkManager.ConnectedClientsIds)
+{
+    AlivePlayers.Add(PlayerID);
+
+    if (NetworkManager.ConnectedClients.TryGetValue(PlayerID, out NetworkClient Client))
+    {
+        Client.PlayerObject.GetComponent<PlayerSpectator>().SetSpectating(false);
+    }
+}
 
         if (AlivePlayers.Count < 2)
             return;
@@ -90,9 +95,7 @@ public class HotPotatoManager : NetworkBehaviour
         {
             if (Client.PlayerObject != null)
             {
-                PlayerSpectator Spectator = Client.PlayerObject.GetComponent<PlayerSpectator>();
-
-                Spectator.SetSpectating(true);
+                Client.PlayerObject.GetComponent<PlayerSpectator>().SetSpectating(true);
             }
         }
 
