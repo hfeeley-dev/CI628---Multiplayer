@@ -6,18 +6,46 @@ public class RoundManager : NetworkBehaviour
 {
     [SerializeField] private int RoundsToWin = 3;
     [SerializeField] private TMP_Text CountdownText;
+    [SerializeField] private TMP_Text Scoreboard;
     [SerializeField] private int CountdownDuration = 3;
     [SerializeField] private LobbyManager lobbyManager;
     [SerializeField] private GameObject Eliminated;
+    [SerializeField] private TMP_Text WinnerText;
+    [SerializeField] private float WinnerDuration = 3f;
+
+    private float WinnerTimer;
+    private bool ShowingWinner = false;
 
     private NetworkVariable<int> CountdownValue = new NetworkVariable<int>(-1);
 
     private float CountdownTimer;
     private bool CountingDown = false;
+
     private NetworkVariable<bool> GameWon = new NetworkVariable<bool>(false);
     private NetworkVariable<bool> RoundActive = new NetworkVariable<bool>(false);
     private NetworkList<int> PlayerWins;
     private NetworkList<ulong> PlayerInfo;
+
+    [ClientRpc]
+    private void ShowWinnerClientRpc(ulong PlayerID, bool MatchWinner)
+    {
+        WinnerText.gameObject.SetActive(true);
+
+        if (MatchWinner)
+        {
+            WinnerText.text = "Player " + (PlayerID + 1) + " wins the game!";
+        }
+        else
+        {
+            WinnerText.text = "Player " + (PlayerID + 1) + " wins the round!";
+        }
+    }
+
+    [ClientRpc]
+    private void HideWinnerClientRpc()
+    {
+        WinnerText.gameObject.SetActive(false);
+    }
 
     public void ShowEliminated(bool State)
     {
@@ -53,6 +81,11 @@ public class RoundManager : NetworkBehaviour
     {
         CountdownValue.OnValueChanged += UpdateCountdownText;
 
+        PlayerWins.OnListChanged += WinsChanged;
+        PlayerInfo.OnListChanged += PlayersChanged;
+
+        UpdateScoreboard();
+
         if (!IsServer)
             return;
 
@@ -63,6 +96,19 @@ public class RoundManager : NetworkBehaviour
         }
 
         NetworkManager.Singleton.OnClientConnectedCallback += PlayerConnected;
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        CountdownValue.OnValueChanged -= UpdateCountdownText;
+
+        PlayerWins.OnListChanged -= WinsChanged;
+        PlayerInfo.OnListChanged -= PlayersChanged;
+
+        if (IsServer)
+        {
+            NetworkManager.Singleton.OnClientConnectedCallback -= PlayerConnected;
+        }
     }
 
     private void PlayerConnected(ulong PlayerID) // Sets new join players round wins to 0
@@ -96,12 +142,17 @@ public class RoundManager : NetworkBehaviour
                 {
                     GameWon.Value = true;
 
+                    ShowWinnerClientRpc(PlayerID, true);
+
                     Debug.Log("Player " + PlayerID + " has won the game!");
 
                     return;
                 }
 
-                StartCountdown();
+                ShowWinnerClientRpc(PlayerID, false);
+
+                WinnerTimer = WinnerDuration;
+                ShowingWinner = true;
 
                 return;
             }
@@ -151,6 +202,21 @@ public class RoundManager : NetworkBehaviour
     {
         if (!IsServer || !IsSpawned || lobbyManager.IsGamePaused())
             return;
+        if (ShowingWinner)
+        {
+            WinnerTimer -= Time.deltaTime;
+
+            if (WinnerTimer <= 0)
+            {
+                ShowingWinner = false;
+
+                HideWinnerClientRpc();
+
+                StartCountdown();
+            }
+
+            return;
+        }
         if (CountingDown)
         {
             CountdownTimer -= Time.deltaTime;
@@ -189,6 +255,27 @@ public class RoundManager : NetworkBehaviour
         }
     }
 
+    private void UpdateScoreboard()
+    {
+        Scoreboard.text = "ROUND WINS\n\n";
+
+        for (int i = 0; i < PlayerInfo.Count && i < PlayerWins.Count; i++)
+        {
+            Scoreboard.text += "Player " + (PlayerInfo[i] + 1)
+                + " - " + PlayerWins[i] + "/" + RoundsToWin + "\n";
+        }
+    }
+
+    private void WinsChanged(NetworkListEvent<int> changeEvent)
+    {
+        UpdateScoreboard();
+    }
+
+    private void PlayersChanged(NetworkListEvent<ulong> changeEvent)
+    {
+        UpdateScoreboard();
+    }
+
     public void ResetGame() // Resets the match when the host aborts
     {
         if (!IsServer)
@@ -197,6 +284,10 @@ public class RoundManager : NetworkBehaviour
         GameWon.Value = false;
         RoundActive.Value = false;
         CountingDown = false;
+        ShowingWinner = false;
+        WinnerTimer = 0f;
+
+        HideWinnerClientRpc();
         CountdownTimer = 0f;
         CountdownValue.Value = -1;
 
